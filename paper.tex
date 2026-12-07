@@ -1,0 +1,365 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.2in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[colorlinks,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\code}[1]{{\ttfamily\let\codeus\_\def\_{\codeus\allowbreak}#1}}
+\emergencystretch=1.5em
+
+\title[Stress--energy rigidity of the one-dimensional wave equation]{Stress--energy rigidity of the one-dimensional wave equation among general second-order evolution equations}
+\author{Tom Maciejewski}
+\address{Independent researcher, New Jersey, USA}
+\email{tommaciejewski4@gmail.com}
+\subjclass[2020]{35L05, 35L65, 35A30, 70S10}
+\keywords{wave equation, conservation laws, stress--energy tensor, PDE rigidity, radiation pressure, nonlinear wave equations}
+
+\begin{document}
+
+\begin{abstract}
+We prove an algebraic-analytic rigidity theorem that uniquely singles out the homogeneous one-dimensional linear wave equation $u_{tt} = c^2 u_{xx}$ (with Newtonian kinetic energy $K(u_t) = \frac{1}{2} u_t^2$ and Hookean potential $W = \frac{1}{2} c^2 u_x^2$) inside the unrestricted seven-variable class of second-order equations $u_{tt} = F(x, t, u, u_x, u_t, u_{xx}, u_{xt})$. Without assuming linearity, translation invariance, Lorentz invariance, a variational Lagrangian, or quadratic energies a priori, suppose the equation admits local conservation of energy $\partial_t \mathcal{E} + \partial_x \mathcal{J} = 0$ and momentum $\partial_t \mathcal{P} + \partial_x \mathcal{S} = 0$ such that: (i) $\mathcal{E} = K(u_t) + W(x, t, u, u_x)$ splits into a strictly convex kinetic function $K(u_t)$ and a non-trivial potential $W(x, t, u, u_x) \ge 0$ vanishing at rest; (ii) energy flux is proportional to momentum density, $\mathcal{J} = \alpha \mathcal{P}$, for a constant $\alpha \neq 0$; and (iii) momentum flux equals energy density, $\mathcal{S} = \mathcal{E}$. Eliminating $F$ on two-jet space yields the factorized identity $(K'(u_t) + \mathcal{P}_{u_x}) \cdot ((K'(u_t))^2 - \alpha \mathcal{P}_{u_t}^2) = 0$; a connected-interval monotonicity and $C^2$-gluing argument rules out the chiral factor globally, forcing $\alpha = c^2 > 0$, $K'''(u_t) \equiv 0$, $W \equiv \frac{1}{2} c^2 u_x^2$, and $F \equiv c^2 u_{xx}$. Five closed-form PDE counterexamples, including a skewed hyperbolic equation $u_{tt} = c^2 u_{xx} + 2 b u_{xt}$ conserving energy and modified momentum with $\mathcal{S} = \mathcal{E}$, prove that every hypothesis is sharp.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+The one-dimensional homogeneous linear wave equation
+\begin{equation}\label{eq:wave}
+  \frac{\partial^2 u}{\partial t^2} = c^2 \frac{\partial^2 u}{\partial x^2}, \qquad c > 0,
+\end{equation}
+is traditionally derived in continuum mechanics as a small-slope linearization of a vibrating string, or in relativistic field theory as the Euler--Lagrange equation of the quadratic massless Klein--Gordon action $\iint \frac{1}{2}(u_t^2 - c^2 u_x^2)\,dx\,dt$. Functional-equation characterizations by Acz\'el, Haruki, McKiernan, and Sakovi\v{c}~\cite{AHMS1968} and Baker~\cite{Baker1969} characterize d'Alembert's representation $u(x, t) = \phi(x + ct) + \psi(x - ct)$ via the finite-difference parallelogram identity $u(x + ch, t) + u(x - ch, t) = u(x, t + h) + u(x, t - h)$, which builds both linear superposition and the propagation speed $c$ directly into the hypothesis. Similarly, Hilbert-space equipartition results of Goldstein~\cite{Goldstein1969} and Duffin~\cite{Duffin1970} operate inside an already linear self-adjoint framework $u''(t) + A^2 u(t) = 0$.
+
+From the perspective of nonlinear partial differential equations, a much sharper rigidity question arises: across the unrestricted seven-variable class of second-order evolutionary equations
+\begin{equation}\label{eq:gen-pde}
+  u_{tt} = F(x, t, u, u_x, u_t, u_{xx}, u_{xt}), \qquad F \in C^1(\mathbb{R}^7),
+\end{equation}
+which structural properties of local energy and momentum transport uniquely force~\eqref{eq:gen-pde} to collapse to the linear constant-coefficient wave equation~\eqref{eq:wave}?
+
+The symmetry and conservation-law classification literature---including Lie group classifications of $u_{tt} = (f(u)u_x)_x$ by Ames, Lohner, and Adams~\cite{ALA1981} and the direct multiplier framework of Anco and Bluman~\cite{AB2002} (see also Olver~\cite[Chapter~4]{Olver1993})---studies the forward problem of cataloguing conservation laws admitted by specified differential equations, rather than proving an inverse uniqueness theorem over the general non-Lagrangian class~\eqref{eq:gen-pde}. Indeed, nonlinear hyperbolic equations exhibit rich families of competing models (see Lax~\cite{Lax1964}):
+\begin{itemize}
+  \item semilinear Klein--Gordon and Sine--Gordon equations $u_{tt} = c^2 u_{xx} - U'(u)$, which are Lorentz-invariant and conserve energy and momentum with $\mathcal{J} = c^2 \mathcal{P}$;
+  \item quasilinear hyperelastic strings $u_{tt} = (\Phi'(u_x))_x$, which conserve mechanical energy $\frac{1}{2}u_t^2 + \Phi(u_x)$ and pseudomomentum $-u_t u_x$;
+  \item skewed hyperbolic equations $u_{tt} = c^2 u_{xx} + 2 b u_{xt}$, which conserve both $\frac{1}{2} u_t^2 + \frac{1}{2} c^2 u_x^2$ and a modified momentum density $-u_t u_x + b u_x^2$ whose stress equals the energy density;
+  \item nonlinear point-transformed wave equations such as $u_{tt} = c^2 u_{xx} + c^2 u_x^2 - u_t^2$, which inherit an exact trace-free symmetric stress--energy tensor.
+\end{itemize}
+
+In this paper we prove that~\eqref{eq:wave} is uniquely characterized inside the full seven-variable class~\eqref{eq:gen-pde} by the conjunction of two local conservation laws---energy $\partial_t \mathcal{E} + \partial_x \mathcal{J} = 0$ and momentum $\partial_t \mathcal{P} + \partial_x \mathcal{S} = 0$---subject to three natural structural principles:
+\begin{enumerate}
+  \item \emph{Additive kinetic--potential decomposition}: $\mathcal{E} = K(u_t) + W(x, t, u, u_x)$ splits into a strictly convex kinetic function $K(u_t)$ (not assumed quadratic!) and a non-trivial non-negative potential $W(x, t, u, u_x) \ge 0$ vanishing at the rest state $(u, u_x) = (0, 0)$;
+  \item \emph{Planck--Einstein inertia of energy}: energy flux is proportional to momentum density, $\mathcal{J} = \alpha \mathcal{P}$, for some non-zero constant $\alpha \in \mathbb{R} \setminus \{0\}$ (whose sign is not assumed positive a priori!);
+  \item \emph{One-dimensional radiation pressure balance}: momentum flux (internal stress) equals energy density, $\mathcal{S} = \mathcal{E}$ (equivalently, vanishing trace of the $1+1$ stress--energy tensor).
+\end{enumerate}
+
+Remarkably, we do \emph{not} assume that the kinetic energy is Newtonian ($K(u_t) = \frac{1}{2} u_t^2$): relativistic kinetic laws such as $\sqrt{1 + u_t^2} - 1$ or anharmonic laws $\frac{1}{2}u_t^2 + \lambda u_t^4$ are admitted in the hypothesis class, and our proof deduces $K'''(u_t) \equiv 0$ automatically from the compatibility of the two conservation laws. Likewise, positivity $\alpha > 0$ (hyperbolicity, ruling out elliptic operators such as $u_{tt} = -c^2 u_{xx}$) is deduced rather than assumed.
+
+\subsection*{Non-circularity and avoidance of elliptic vacuity}
+We state our main theorem first at the exact differential-algebraic level on the two-jet locus $\{u_{tt} = F\} \subset \mathbb{R}^7$ (Theorem~\ref{thm:main}, following Olver's standard definition of on-shell conservation laws~\cite[Section~4.3]{Olver1993}), and then at the classical solution level for locally solvable Cauchy problems (Corollary~\ref{cor:cauchy}). Making local solvability explicit in Corollary~\ref{cor:cauchy} avoids a subtle logical pitfall: an elliptic equation such as $u_{tt} = -c^2 u_{xx}$ admits no non-zero spatially compactly supported classical solutions by analytic continuation, and would otherwise satisfy global integral conservation laws vacuously. Every step of our proof uses only classical multivariable calculus, connected-interval monotonicity, and $C^2$ continuity of mixed partial derivatives, with five closed-form counterexamples (Proposition~\ref{prop:sharp}) proving the strict necessity of every hypothesis.
+
+\section{Main rigidity theorem and sharpness counterexamples}
+
+Throughout, we denote coordinates on the first-order jet space $\mathbb{R}^5$ by $(x, t, u, p, v) = (x, t, u, u_x, u_t)$ and coordinates on the reduced second-order jet space $\mathbb{R}^7$ by $(x, t, u, p, v, r, q) = (x, t, u, u_x, u_t, u_{xx}, u_{xt})$. For any $C^1$ function $\Psi(x, t, u, p, v)$ and $F \in C^1(\mathbb{R}^7)$, the on-shell total derivatives along $u_{tt} = F(x, t, u, p, v, r, q)$ are the functions on $\mathbb{R}^7$ defined by the chain rule:
+\begin{equation}\label{eq:total-deriv}
+  D_t \Psi := \Psi_t + v \Psi_u + q \Psi_p + F \Psi_v, \qquad
+  D_x \Psi := \Psi_x + p \Psi_u + r \Psi_p + q \Psi_v.
+\end{equation}
+
+\begin{theorem}[Stress--energy rigidity of the one-dimensional wave operator]\label{thm:main}
+Let $F \in C^1(\mathbb{R}^7)$ define the second-order partial differential equation~\eqref{eq:gen-pde}. Suppose there exist functions $K \in C^3(\mathbb{R})$, $W \in C^2(\mathbb{R}^4)$, $\mathcal{P}, \mathcal{J}, \mathcal{S} \in C^2(\mathbb{R}^5)$, and a non-zero constant $\alpha \in \mathbb{R} \setminus \{0\}$ satisfying:
+\begin{itemize}
+  \item[\textup{(H1)}] \emph{Additive kinetic--potential energy}: $\mathcal{E}(x, t, u, p, v) = K(v) + W(x, t, u, p)$, where $K(0) = K'(0) = 0$, $K''(0) = 1$, $K''(v) > 0$ for all $v \in \mathbb{R}$, $W(x, t, u, p) \ge 0$ for all $(x, t, u, p) \in \mathbb{R}^4$, $W(x, t, 0, 0) = 0$ for all $(x, t) \in \mathbb{R}^2$, and $W \not\equiv 0$, with rest momentum normalized by $\mathcal{P}(x, t, 0, 0, 0) = 0$ for all $(x, t) \in \mathbb{R}^2$.
+  \item[\textup{(H2)}] \emph{Flux--momentum proportionality}: $\mathcal{J}(x, t, u, p, v) = \alpha\,\mathcal{P}(x, t, u, p, v)$ on $\mathbb{R}^5$.
+  \item[\textup{(H3)}] \emph{Radiation pressure balance}: $\mathcal{S}(x, t, u, p, v) = \mathcal{E}(x, t, u, p, v)$ on $\mathbb{R}^5$.
+  \item[\textup{(H4)}] \emph{On-shell local conservation of energy and momentum}: On all of $\mathbb{R}^7$,
+  \begin{equation}\label{eq:cons-laws}
+    D_t \mathcal{E} + D_x \mathcal{J} = 0, \qquad
+    D_t \mathcal{P} + D_x \mathcal{S} = 0.
+  \end{equation}
+\end{itemize}
+Then necessarily $\alpha > 0$, and setting $c := \sqrt{\alpha} > 0$, one has identically on $\mathbb{R}$, $\mathbb{R}^4$, $\mathbb{R}^5$, and $\mathbb{R}^7$:
+\begin{equation}\label{eq:rigidity-out}
+  K(v) = \frac{1}{2} v^2, \qquad
+  W(x, t, u, p) = \frac{1}{2} c^2 p^2, \qquad
+  \mathcal{P}(x, t, u, p, v) = -p v,
+\end{equation}
+and $F(x, t, u, p, v, r, q) = c^2 r$; that is,~\eqref{eq:gen-pde} is uniquely the homogeneous linear wave equation~\eqref{eq:wave}.
+\end{theorem}
+
+\begin{corollary}[Classical Cauchy-problem formulation]\label{cor:cauchy}
+Suppose~\eqref{eq:gen-pde} is locally solvable in $C^2$ for compactly supported smooth data: for every $t_0 \in \mathbb{R}$ and every $(\varphi, \psi) \in C_c^\infty(\mathbb{R}) \times C_c^\infty(\mathbb{R})$, there exist $\delta > 0$ and a classical solution $u \in C^2(\mathbb{R} \times (t_0 - \delta, t_0 + \delta))$ of~\eqref{eq:gen-pde} satisfying $u(\cdot, t_0) = \varphi$ and $u_t(\cdot, t_0) = \psi$. Then~\textup{(H4)} holds on $\mathbb{R}^7$ if and only if
+\begin{align*}
+  \partial_t \bigl(\mathcal{E}(x, t, u, u_x, u_t)\bigr) + \partial_x \bigl(\mathcal{J}(x, t, u, u_x, u_t)\bigr) &= 0, \\
+  \partial_t \bigl(\mathcal{P}(x, t, u, u_x, u_t)\bigr) + \partial_x \bigl(\mathcal{S}(x, t, u, u_x, u_t)\bigr) &= 0
+\end{align*}
+hold pointwise for every such local $C^2$ solution $u$. Consequently, under~\textup{(H1)}--\textup{(H3)}, classical energy and momentum conservation on local solutions hold if and only if $u_{tt} = c^2 u_{xx}$ for $c = \sqrt{\alpha} > 0$, with densities~\eqref{eq:rigidity-out}.
+\end{corollary}
+
+Each hypothesis in Theorem~\ref{thm:main} is strictly necessary, as witnessed by the five explicit counterexamples summarized in Table~\ref{tab:counterexamples} and proved in Proposition~\ref{prop:sharp}.
+
+\begin{table}[ht]
+\centering
+\caption{Sharpness atlas for Theorem~\ref{thm:main}: dropping any single hypothesis.}\label{tab:counterexamples}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Dropped hypothesis & Explicit counterexample PDE & Satisfied features \\
+\midrule
+\textup{(H3)} $\mathcal{S} = \mathcal{E}$ only
+  & $u_{tt} = c^2 u_{xx} - \sin u$
+  & \textup{(H1)}, \textup{(H2)} ($\alpha = c^2$), \textup{(H4)} \\
+\textup{(H2)} $\mathcal{J} = \alpha\mathcal{P}$ only
+  & $u_{tt} = c^2 u_{xx} + 2 b u_{xt}$ ($b \neq 0$)
+  & \textup{(H1)}, \textup{(H3)} ($\mathcal{S} = \mathcal{E}$), \textup{(H4)} \\
+$W \not\equiv 0$ in \textup{(H1)} only
+  & $u_{tt} = -c u_{xt}$ ($c > 0$)
+  & $K = \frac{1}{2}v^2$, \textup{(H2)}, \textup{(H3)}, \textup{(H4)} \\
+$\mathcal{E} = K + W$ in \textup{(H1)} only
+  & $u_{tt} = c^2 u_{xx} + c^2 u_x^2 - u_t^2$
+  & $\mathcal{E} \ge 0$, \textup{(H2)}, \textup{(H3)}, \textup{(H4)} \\
+$W \ge 0$ in \textup{(H1)} only
+  & $u_{tt} = -c^2 u_{xx}$
+  & $\alpha = -c^2$, \textup{(H2)}, \textup{(H3)}, \textup{(H4)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Complete sharpness verification]\label{prop:sharp}
+Let $c > 0$ and $b \in \mathbb{R} \setminus \{0\}$. Each of the following five second-order equations violates $F \equiv c^2 u_{xx}$ while satisfying every condition of Theorem~\ref{thm:main} except the single specified hypothesis (and examples~(1)--(4) are also locally solvable in $C^2$ in the sense of Corollary~\ref{cor:cauchy}):
+\begin{enumerate}
+  \item \emph{Dropping~\textup{(H3)} $\mathcal{S} = \mathcal{E}$ only}: For any $U \in C^3(\mathbb{R})$ with $U(u) \ge 0$, $U(0) = U'(0) = 0$, and $U' \not\equiv 0$ (such as $U(u) = 1 - \cos u$), the nonlinear Klein--Gordon equation $u_{tt} = c^2 u_{xx} - U'(u)$ satisfies~\textup{(H1)},~\textup{(H2)} ($\alpha = c^2$), and~\textup{(H4)} with $K(v) = \frac{1}{2} v^2$, $W = \frac{1}{2} c^2 p^2 + U(u)$, $\mathcal{P} = -p v$, $\mathcal{J} = c^2 \mathcal{P}$, and $\mathcal{S} = \frac{1}{2} v^2 + \frac{1}{2} c^2 p^2 - U(u) \neq \mathcal{E}$.
+  \item \emph{Dropping~\textup{(H2)} $\mathcal{J} = \alpha\mathcal{P}$ only}: The skewed hyperbolic equation
+  \begin{equation}\label{eq:skew-wave}
+    u_{tt} = c^2 u_{xx} + 2 b u_{xt}
+  \end{equation}
+  satisfies~\textup{(H1)},~\textup{(H3)} ($\mathcal{S} = \mathcal{E}$), and~\textup{(H4)} with $K(v) = \frac{1}{2} v^2$, $W = \frac{1}{2} c^2 p^2$, $\mathcal{E} = \mathcal{S} = \frac{1}{2} v^2 + \frac{1}{2} c^2 p^2$, modified momentum density $\mathcal{P} = -p v + b p^2$, and energy flux $\mathcal{J} = -c^2 p v - b v^2$ (violating only $\mathcal{J} = \alpha\mathcal{P}$). If both~\textup{(H2)} and~\textup{(H3)} are dropped, the quasilinear string $u_{tt} = 3 u_x^2 u_{xx}$ also satisfies~\textup{(H1)} and~\textup{(H4)} with $K = \frac{1}{2}v^2$, $W = \frac{1}{4}p^4$, $\mathcal{J} = -p^3 v$, $\mathcal{P} = -p v$, and $\mathcal{S} = \frac{1}{2}v^2 + \frac{3}{4}p^4$.
+  \item \emph{Dropping $W \not\equiv 0$ in~\textup{(H1)} only}: The chiral equation $u_{tt} = -c u_{xt}$ satisfies all remaining conditions of~\textup{(H1)}--\textup{(H4)} with $\alpha = c^2$, $K(v) = \frac{1}{2} v^2$, $W \equiv 0$, $\mathcal{E} = \mathcal{S} = \frac{1}{2} v^2$, $\mathcal{P} = \frac{1}{2c} v^2$, and $\mathcal{J} = \frac{c}{2} v^2 = c^2 \mathcal{P}$.
+  \item \emph{Dropping additive separability $\mathcal{E} = K(v) + W(x, t, u, p)$ in~\textup{(H1)} only}: The nonlinear equation
+  \[
+    u_{tt} = c^2 u_{xx} + c^2 u_x^2 - u_t^2
+  \]
+  satisfies~\textup{(H2)} ($\alpha = c^2$),~\textup{(H3)} ($\mathcal{S} = \mathcal{E}$), and~\textup{(H4)} with non-negative energy density $\mathcal{E} = \mathcal{S} = \frac{1}{2} e^{2u}(v^2 + c^2 p^2) \ge 0$ vanishing at $(p, v) = (0, 0)$, momentum $\mathcal{P} = -e^{2u} p v$, and flux $\mathcal{J} = c^2 \mathcal{P}$.
+  \item \emph{Dropping $W \ge 0$ in~\textup{(H1)} only}: The elliptic Laplace equation $u_{tt} = -c^2 u_{xx}$ satisfies all remaining conditions of Theorem~\ref{thm:main} on $\mathbb{R}^7$ with $\alpha = -c^2 < 0$, $K(v) = \frac{1}{2} v^2$, $W = -\frac{1}{2} c^2 p^2$, $\mathcal{P} = -p v$, $\mathcal{J} = -c^2 \mathcal{P}$, and $\mathcal{S} = \mathcal{E}$.
+\end{enumerate}
+\end{proposition}
+
+\section{Universal jet factorization and elimination of the chiral branch}
+
+We begin by linking classical Cauchy solutions to two-jet space (proving Corollary~\ref{cor:cauchy} modulo Theorem~\ref{thm:main}) and establishing the universal algebraic factorization forced by~\eqref{eq:cons-laws}.
+
+\begin{proof}[Proof of Corollary~\ref{cor:cauchy} assuming Theorem~\ref{thm:main}]
+If~\textup{(H4)} holds on $\mathbb{R}^7$, then for every $C^2$ solution $u$ of~\eqref{eq:gen-pde}, Clairaut's theorem gives $u_{tx} = u_{xt}$, so the chain rule turns~\eqref{eq:cons-laws} into pointwise conservation on the domain of $u$. Conversely, suppose pointwise conservation holds on all local $C^2$ solutions, and let $(x_0, t_0, u_0, p_0, v_0, r_0, q_0) \in \mathbb{R}^7$ be arbitrary. Fix a smooth cutoff $\chi \in C_c^\infty((-2, 2))$ with $\chi(z) = 1$ for $|z| \le 1$, and define initial data in $C_c^\infty(\mathbb{R})$ by
+\[
+  \varphi(x) := \chi(x - x_0)\Bigl(u_0 + p_0(x - x_0) + \frac{1}{2} r_0(x - x_0)^2\Bigr), \qquad
+  \psi(x) := \chi(x - x_0)\bigl(v_0 + q_0(x - x_0)\bigr).
+\]
+Let $u \in C^2(\mathbb{R} \times (t_0 - \delta, t_0 + \delta))$ solve~\eqref{eq:gen-pde} with $u(\cdot, t_0) = \varphi$ and $u_t(\cdot, t_0) = \psi$. Since $\chi \equiv 1$ on $(x_0 - 1, x_0 + 1)$, differentiating at $(x_0, t_0)$ gives $(u, u_x, u_t, u_{xx}, u_{xt})(x_0, t_0) = (u_0, p_0, v_0, r_0, q_0)$ and $u_{tt}(x_0, t_0) = F(x_0, t_0, u_0, p_0, v_0, r_0, q_0)$, with $u_{tx}(x_0, t_0) = u_{xt}(x_0, t_0) = q_0$. Evaluating the pointwise conservation laws at $(x_0, t_0)$ therefore yields~\eqref{eq:cons-laws} at $(x_0, t_0, u_0, p_0, v_0, r_0, q_0)$. When $F \equiv c^2 r$, global $C^\infty$ solvability for $(\varphi, \psi) \in C_c^\infty(\mathbb{R})^2$ holds explicitly by d'Alembert's formula $u(x, t) = \frac{1}{2}(\varphi(x + c(t - t_0)) + \varphi(x - c(t - t_0))) + \frac{1}{2c}\int_{x - c(t - t_0)}^{x + c(t - t_0)} \psi(s)\,ds$.
+\end{proof}
+
+Throughout the proof of Theorem~\ref{thm:main}, we abbreviate $P := \mathcal{P}$. Substituting $\mathcal{E} = \mathcal{S} = K(v) + W(x, t, u, p)$ and $\mathcal{J} = \alpha P(x, t, u, p, v)$ into~\eqref{eq:total-deriv}--\eqref{eq:cons-laws} expands~\textup{(H4)} into two identities valid for all $(x, t, u, p, v, r, q) \in \mathbb{R}^7$:
+\begin{align}
+  K'(v) F + W_t + v W_u + q W_p + \alpha\bigl(P_x + p P_u + r P_p + q P_v\bigr) &= 0, \label{eq:jet1} \\
+  P_t + v P_u + q P_p + F P_v + K'(v) q + W_x + p W_u + r W_p &= 0. \label{eq:jet2}
+\end{align}
+
+\begin{lemma}[Universal two-branch factorization on $\mathbb{R}^5$]\label{lem:factor}
+Under~\textup{(H1)}--\textup{(H4)}, $K'(v) = 0 \iff v = 0$, and the following identities hold for all $(x, t, u, p, v) \in \mathbb{R}^5$:
+\begin{align}
+  P_p(x, t, u, p, 0) &= 0, \label{eq:Pp0} \\
+  K'(v) W_p - \alpha P_v P_p &= 0, \label{eq:coeff-r} \\
+  K'(v)\bigl(K'(v) + P_p\bigr) - P_v\bigl(W_p + \alpha P_v\bigr) &= 0, \label{eq:coeff-q} \\
+  \bigl(K'(v) + P_p\bigr)\bigl((K'(v))^2 - \alpha P_v^2\bigr) &= 0. \label{eq:factored}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Since $K''(v) > 0$ on $\mathbb{R}$ and $K'(0) = 0$, $K'$ is strictly increasing on $\mathbb{R}$, so $K'(v) < 0$ for $v < 0$, $K'(0) = 0$, and $K'(v) > 0$ for $v > 0$. Setting $v = 0$ in~\eqref{eq:jet1} eliminates $K'(0) F$, leaving an affine polynomial in $(r, q)$:
+\begin{align*}
+  &\alpha P_p(x, t, u, p, 0) r
+   + \bigl(W_p(x, t, u, p) + \alpha P_v(x, t, u, p, 0)\bigr) q \\
+  &\quad + W_t(x, t, u, p) + \alpha\bigl(P_x(x, t, u, p, 0) + p P_u(x, t, u, p, 0)\bigr) = 0
+\end{align*}
+for all $r, q \in \mathbb{R}$. Since $\alpha \neq 0$, the coefficient of $r$ vanishes, giving~\eqref{eq:Pp0}.
+
+Next, form $K'(v) \times \eqref{eq:jet2} - P_v \times \eqref{eq:jet1}$ on $\mathbb{R}^7$. The $F$-terms $K'(v) F P_v - P_v K'(v) F$ cancel everywhere (including at $v = 0$ without division), leaving an affine polynomial in $(r, q)$:
+\begin{align*}
+  &\bigl(K'(v) W_p - \alpha P_v P_p\bigr) r
+   + \Bigl(K'(v)\bigl(K'(v) + P_p\bigr) - P_v\bigl(W_p + \alpha P_v\bigr)\Bigr) q \\
+  &\quad + K'(v)\bigl(P_t + v P_u + W_x + p W_u\bigr)
+   - P_v\bigl(W_t + v W_u + \alpha P_x + \alpha p P_u\bigr) = 0.
+\end{align*}
+Since this holds for all $r, q \in \mathbb{R}$ with $(x, t, u, p, v)$ fixed, the coefficients of $r$ and $q$ must vanish identically, establishing~\eqref{eq:coeff-r} and~\eqref{eq:coeff-q}. Finally, multiplying~\eqref{eq:coeff-q} by $K'(v)$ and substituting $K'(v) W_p = \alpha P_v P_p$ from~\eqref{eq:coeff-r} gives
+\[
+  0 = (K'(v))^2\bigl(K'(v) + P_p\bigr) - P_v\bigl(\alpha P_v P_p + \alpha K'(v) P_v\bigr)
+    = \bigl(K'(v) + P_p\bigr)\bigl((K'(v))^2 - \alpha P_v^2\bigr),
+\]
+which is~\eqref{eq:factored}.
+\end{proof}
+
+\begin{lemma}[Global elimination of the chiral factor]\label{lem:no-chiral}
+Under Hypotheses~\textup{(H1)}--\textup{(H4)}, one has
+\[
+  P_p(x, t, u, p, v) + K'(v) = 0 \qquad \forall (x, t, u, p, v) \in \mathbb{R}^5.
+\]
+\end{lemma}
+
+\begin{proof}
+Define $\Phi(x, t, u, p, v) := P_p(x, t, u, p, v) + K'(v) \in C^1(\mathbb{R}^5)$, and consider the open subset $\Omega := \{(x, t, u, p, v) \in \mathbb{R}^5 : \Phi(x, t, u, p, v) \neq 0\}$. Note by~\eqref{eq:Pp0} and $K'(0) = 0$ that $\Phi(x, t, u, p, 0) = 0$ for all $(x, t, u, p) \in \mathbb{R}^4$, so $\Omega \subset \{v \neq 0\}$. We show $\Omega = \emptyset$ in two steps.
+
+\emph{Step~1: Points with $W_p(x_0, t_0, u_0, p_0) \neq 0$.} Fix $(x_0, t_0, u_0, p_0) \in \mathbb{R}^4$ with $W_p(x_0, t_0, u_0, p_0) \neq 0$, and suppose for contradiction that $(x_0, t_0, u_0, p_0, v_0) \in \Omega$ for some $v_0 \in \mathbb{R}$. Assume $v_0 > 0$ (the case $v_0 < 0$ is completely symmetric). Let $I = (v_-, v_+) \subset \mathbb{R}$ be the maximal open interval containing $v_0$ on which $v \mapsto \Phi(x_0, t_0, u_0, p_0, v)$ is non-zero. Since $\Phi(\dots, 0) = 0$, $0 \notin I$, so $0 \le v_- < v_0 < v_+ \le +\infty$, and $\Phi(x_0, t_0, u_0, p_0, v_-) = 0$.
+
+For each $v \in I$, let $B_v \subset \Omega \cap \{v > 0\}$ be an open ball in $\mathbb{R}^5$ centered at $(x_0, t_0, u_0, p_0, v)$. The union $\mathcal{U} := \bigcup_{v \in I} B_v$ is a connected open subset of $\Omega \cap \{v > 0\}$. On $\mathcal{U}$,~\eqref{eq:factored} forces $\alpha P_v^2 = (K'(v))^2 > 0$, whence $\alpha > 0$; put $c := \sqrt{\alpha} > 0$. Because $P_v$ is continuous and never vanishes on the connected set $\mathcal{U}$, there is a single fixed sign $\varepsilon \in \{+1, -1\}$ such that $P_v = \varepsilon c^{-1} K'(v)$ throughout $\mathcal{U}$. Substituting this into~\eqref{eq:coeff-r} and dividing by $K'(v) > 0$ gives
+\begin{equation}\label{eq:Pp-const}
+  P_p(x_0, t_0, u_0, p_0, v) = \varepsilon \frac{W_p(x_0, t_0, u_0, p_0)}{c} \neq 0 \qquad \forall v \in I.
+\end{equation}
+Letting $v \searrow v_-$ in~\eqref{eq:Pp-const} by continuity of $P_p$ gives $P_p(\dots, v_-) = \varepsilon c^{-1} W_p(x_0, t_0, u_0, p_0) \neq 0$, where $(\dots)$ denotes $(x_0, t_0, u_0, p_0)$. By~\eqref{eq:Pp0}, this forces $v_- > 0$. Furthermore, if $v_+ < +\infty$, then $\Phi(\dots, v_+) = 0$ and letting $v \nearrow v_+$ in~\eqref{eq:Pp-const} would yield
+\[
+  -K'(v_+) = P_p(\dots, v_+) = \varepsilon \frac{W_p(x_0, t_0, u_0, p_0)}{c} = P_p(\dots, v_-) = -K'(v_-),
+\]
+contradicting strict monotonicity of $K'$ since $v_- < v_+$. For the exact same reason, there cannot exist any $v_1 \in (0, v_-)$ with $\Phi(\dots, v_1) \neq 0$: otherwise the maximal open interval around $v_1$ inside $(0, v_-)$ would have two finite endpoints in $[0, v_-]$, forcing $K'$ to take equal values at two distinct points! Therefore $\Phi(x_0, t_0, u_0, p_0, v) = 0$---that is, $P_p(x_0, t_0, u_0, p_0, v) = -K'(v)$---for every $v \in [0, v_-]$, whereas $P_p(x_0, t_0, u_0, p_0, v) = \varepsilon c^{-1} W_p(x_0, t_0, u_0, p_0)$ is constant in $v$ on $(v_-, +\infty)$. Since $P \in C^2(\mathbb{R}^5)$, the mixed partial derivative $v \mapsto P_{pv}(x_0, t_0, u_0, p_0, v)$ is continuous at $v = v_-$, so its left-hand and right-hand values must agree: $-K''(v_-) = 0$, contradicting $K''(v_-) > 0$! This proves $(\{W_p \neq 0\} \times \mathbb{R}) \cap \Omega = \emptyset$, and by continuity of $\Phi$, $(\overline{\{W_p \neq 0\}} \times \mathbb{R}) \cap \Omega = \emptyset$.
+
+\emph{Step~2: The open complement $U_4 := \mathbb{R}^4 \setminus \overline{\{W_p \neq 0\}}$.} On $U_4$, $W_p \equiv 0$. First suppose $U_4 = \mathbb{R}^4$, so $W = W(x, t, u)$ everywhere, and suppose $\Omega \neq \emptyset$. Pick $(x_0, t_0, u_0, p_0, v_0) \in \Omega$, say with $v_0 > 0$ (the case $v_0 < 0$ is identical). On any connected open subset of $\Omega \cap \{v > 0\}$,~\eqref{eq:factored} and~\eqref{eq:coeff-r} with $W_p \equiv 0$ give $\alpha = c^2 > 0$, $P_v = \varepsilon_+ c^{-1} K'(v)$, and $P_p = 0$. Consequently, at any boundary point of $\Omega \cap \{v > 0\}$ inside $\mathbb{R}^4 \times (0, \infty)$, continuity of $P_p$ gives $P_p = 0$, whence $\Phi = K'(v) > 0$, contradicting that the point lies outside $\Omega$! Because $\mathbb{R}^4 \times (0, \infty)$ is connected, $\Omega \cap \{v > 0\} = \mathbb{R}^4 \times (0, \infty)$, and integrating $P_p = 0$ and $P_v = \varepsilon_+ c^{-1} K'(v)$ yields $P(x, t, u, p, v) = \varepsilon_+ c^{-1} K(v) + g(x, t, u)$ on $\mathbb{R}^4 \times (0, \infty)$. By $C^1$ continuity as $v \searrow 0$, $P(x, t, u, p, 0) = g(x, t, u)$ and $P_v(x, t, u, p, 0) = 0$. Evaluating~\eqref{eq:jet1} at $v = 0$ (using $W_p = 0$ and $P_p(\dots, 0) = P_v(\dots, 0) = 0$) gives
+\[
+  W_t(x, t, u) + c^2\bigl(g_x(x, t, u) + p g_u(x, t, u)\bigr) = 0 \qquad \forall p \in \mathbb{R},
+\]
+so $g_u \equiv 0$ ($g = g(x, t)$) and $W_t = -c^2 g_x$. Now on $\{v > 0\}$,~\eqref{eq:jet1} solves for $F = -\varepsilon_+ c q - \frac{v}{K'(v)} W_u(x, t, u)$; substituting this $F$ and $P = \varepsilon_+ c^{-1} K(v) + g(x, t)$ into~\eqref{eq:jet2} gives
+\[
+  g_t(x, t) + W_x(x, t, u) + \Bigl(p - \frac{\varepsilon_+ v}{c}\Bigr) W_u(x, t, u) = 0 \qquad \forall p \in \mathbb{R}, \;\forall v > 0.
+\]
+Differentiating with respect to $p$ forces $W_u(x, t, u) \equiv 0$, so $W(x, t, u) = W(x, t, 0) = 0$ everywhere by~\textup{(H1)}, contradicting $W \not\equiv 0$! Hence $U_4 \neq \mathbb{R}^4$, so $\overline{\{W_p \neq 0\}}$ is non-empty.
+
+Finally, suppose $U_4 \neq \emptyset$ and $(U_4 \times \mathbb{R}) \cap \Omega \neq \emptyset$, say meeting $V_4 \times (0, \infty)$ for a connected component $V_4$ of $U_4$ (or $V_4 \times (-\infty, 0)$ symmetrically). Exactly as above, on $(V_4 \times (0, \infty)) \cap \Omega$ we have $P_p = 0$, which makes $(V_4 \times (0, \infty)) \cap \Omega$ both open and closed in the connected set $V_4 \times (0, \infty)$, so $P_p \equiv 0$ on all of $V_4 \times (0, \infty)$. Since $\mathbb{R}^4$ is connected and $\emptyset \neq V_4 \neq \mathbb{R}^4$, $\partial V_4 \subset \overline{\{W_p \neq 0\}}$ is non-empty. Picking $z_* \in \partial V_4$, continuity of $P_p$ at $(z_*, 1)$ gives $0 = \lim_{z \to z_*, z \in V_4} P_p(z, 1) = P_p(z_*, 1) = -K'(1) < 0$, a contradiction. Thus $\Omega = \emptyset$.
+\end{proof}
+
+\section{Completion of the proofs of Theorem~\ref{thm:main} and Proposition~\ref{prop:sharp}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By Lemma~\ref{lem:no-chiral}, $P_p(x, t, u, p, v) = -K'(v)$ everywhere on $\mathbb{R}^5$. Integrating in $p$ gives
+\begin{equation}\label{eq:P-form1}
+  P(x, t, u, p, v) = -p K'(v) + P_0(x, t, u, v)
+\end{equation}
+for $P_0(x, t, u, v) := P(x, t, u, 0, v) \in C^2(\mathbb{R}^4)$. Substituting $P_p = -K'(v)$ into~\eqref{eq:coeff-r} yields $K'(v)(W_p(x, t, u, p) + \alpha P_v(x, t, u, p, v)) = 0$. Dividing by $K'(v) \neq 0$ for $v \neq 0$ and extending to $v = 0$ by continuity gives
+\begin{equation}\label{eq:Wp-Pv}
+  W_p(x, t, u, p) = -\alpha P_v(x, t, u, p, v) = \alpha p K''(v) - \alpha \partial_v P_0(x, t, u, v)
+  \qquad \forall (x, t, u, p, v) \in \mathbb{R}^5.
+\end{equation}
+Because the left-hand side of~\eqref{eq:Wp-Pv} is independent of $v$, evaluating~\eqref{eq:Wp-Pv} at $(0, 0, 0, p, v)$ and subtracting its value at $(0, 0, 0, p, 0)$ (using $K''(0) = 1$) gives
+\[
+  \alpha p \bigl(K''(v) - 1\bigr) = \alpha\bigl(\partial_v P_0(0, 0, 0, v) - \partial_v P_0(0, 0, 0, 0)\bigr)
+  \qquad \forall p, v \in \mathbb{R}.
+\]
+Since the right-hand side is independent of $p$ and $\alpha \neq 0$, we must have $K''(v) = 1$ for every $v \in \mathbb{R}$. Integrating twice with $K'(0) = 0$ and $K(0) = 0$ forces
+\[
+  K(v) = \frac{1}{2} v^2 \qquad \forall v \in \mathbb{R}.
+\]
+
+Inserting $K''(v) \equiv 1$ back into~\eqref{eq:Wp-Pv} shows that $\partial_v P_0(x, t, u, v)$ is independent of $v$. Hence $P_0(x, t, u, v) = A(x, t, u) v + B(x, t, u)$, where both $B(x, t, u) := P_0(x, t, u, 0)$ and $A(x, t, u) := P_0(x, t, u, 1) - B(x, t, u)$ belong to $C^2(\mathbb{R}^3)$ since $P_0 \in C^2(\mathbb{R}^4)$. Integrating $W_p(x, t, u, p) = \alpha(p - A(x, t, u))$ in $p$ yields
+\begin{equation}\label{eq:PW-reduced}
+  P = (-p + A(x, t, u)) v + B(x, t, u), \qquad
+  W = \frac{1}{2}\alpha p^2 - \alpha A(x, t, u) p + W_0(x, t, u),
+\end{equation}
+where $W_0(x, t, u) := W(x, t, u, 0) \in C^2(\mathbb{R}^3)$.
+
+Substitute $K'(v) = v$ and~\eqref{eq:PW-reduced} into~\eqref{eq:jet1}. The $q$-coefficient $W_p + \alpha P_v = \alpha(p - A) + \alpha(-p + A) = 0$ vanishes identically, and in $v W_u + \alpha(P_x + p P_u)$ the terms $-\alpha A_u p v + \alpha p A_u v$ cancel identically, leaving
+\[
+  v\bigl(F - \alpha r + \alpha A_x + W_{0,u}\bigr)
+  + \bigl(W_{0,t} + \alpha B_x + \alpha(B_u - A_t) p\bigr) = 0
+  \qquad \forall (x, t, u, p, v, r, q) \in \mathbb{R}^7.
+\]
+Setting $v = 0$ gives $W_{0,t} + \alpha B_x = 0$ and $B_u = A_t$ on $\mathbb{R}^3$; dividing the remaining term by $v \neq 0$ and extending to $v = 0$ by continuity of $F$ gives
+\begin{equation}\label{eq:F-reduced}
+  F(x, t, u, p, v, r, q) = \alpha r - \alpha A_x(x, t, u) - W_{0,u}(x, t, u).
+\end{equation}
+Now substitute~\eqref{eq:PW-reduced}, $A_t = B_u$, and~\eqref{eq:F-reduced} into~\eqref{eq:jet2}. Both the $r$-terms ($\alpha r(-p + A) + \alpha r(p - A) = 0$) and the $q$-terms ($-v q + v q = 0$) cancel, leaving a polynomial in $(v, p)$:
+\[
+  A_u v^2 + 2 B_u v - \alpha A_u p^2 + 2 W_{0,u} p + \bigl(B_t + W_{0,x} - \alpha A A_x - A W_{0,u}\bigr) = 0
+  \qquad \forall (x, t, u, p, v) \in \mathbb{R}^5.
+\]
+Equating the coefficients of $v^2$, $v$, and $p$ to zero yields $A_u \equiv 0$, $B_u \equiv 0$ (hence $A_t = B_u \equiv 0$, so $A = A(x)$ depends only on $x$), and $W_{0,u} \equiv 0$ ($W_0 = W_0(x, t)$).
+
+Finally, apply the normalization and positivity conditions in~\textup{(H1)}:
+\begin{enumerate}
+  \item Setting $(u, p) = (0, 0)$ in~\eqref{eq:PW-reduced} gives $W_0(x, t) = W(x, t, 0, 0) = 0$ for all $(x, t) \in \mathbb{R}^2$.
+  \item Thus $W(x, t, u, p) = \frac{1}{2}\alpha p^2 - \alpha A(x) p \ge 0$ for all $x, p \in \mathbb{R}$. Since $W \not\equiv 0$, sending $|p| \to \infty$ rules out $\alpha < 0$, so $\alpha > 0$; set $c := \sqrt{\alpha} > 0$. Completing the square gives $\frac{1}{2} c^2(p - A(x))^2 - \frac{1}{2} c^2 A(x)^2 \ge 0$ for all $p \in \mathbb{R}$, and evaluating at $p = A(x)$ forces $-\frac{1}{2} c^2 A(x)^2 \ge 0 \implies A(x) \equiv 0$.
+  \item Evaluating $P(x, t, 0, 0, 0) = B(x, t) = 0$ gives $B \equiv 0$.
+\end{enumerate}
+Inserting $A \equiv 0$, $B \equiv 0$, $W_0 \equiv 0$, and $\alpha = c^2$ into~\eqref{eq:PW-reduced} and~\eqref{eq:F-reduced} yields~\eqref{eq:rigidity-out} and $F \equiv c^2 r$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:sharp}]
+Direct computation with~\eqref{eq:total-deriv} verifies all five examples:
+\begin{enumerate}
+  \item For $F = c^2 r - U'(u)$: $D_t\mathcal{E} + c^2 D_x\mathcal{P} = v(c^2 r - U'(u)) + v U'(u) + c^2 p q + c^2(-r v - p q) = 0$ and $D_t\mathcal{P} + D_x\mathcal{S} = -p(c^2 r - U'(u)) - v q + v q + c^2 p r - p U'(u) = 0$, while $\mathcal{E} - \mathcal{S} = 2 U(u) \not\equiv 0$.
+  \item For $F = c^2 r + 2 b q$ in~\eqref{eq:skew-wave}: $D_t\mathcal{E} + D_x\mathcal{J} = v(c^2 r + 2 b q) + c^2 p q + (-c^2 r v - c^2 p q - 2 b v q) = 0$, and with $\mathcal{P} = -p v + b p^2$ and $\mathcal{S} = \mathcal{E}$, $D_t\mathcal{P} + D_x\mathcal{E} = -p(c^2 r + 2 b q) - v q + 2 b p q + v q + c^2 p r = 0$. Since $\lambda_\pm := b \pm \sqrt{b^2 + c^2}$ are distinct real characteristic roots ($\lambda_+ + \lambda_- = 2b$, $\lambda_+\lambda_- = -c^2$), explicit global smooth solutions for $(\varphi, \psi) \in C_c^\infty(\mathbb{R})^2$ are given by $u(x, t) = f_+(x + \lambda_+ t) + f_-(x + \lambda_- t)$.
+  \item For $F = -c q$: $D_t(\frac{1}{2}v^2) + D_x(\frac{c}{2}v^2) = v(-c q) + c v q = 0$ and $D_t(\frac{1}{2c}v^2) + D_x(\frac{1}{2}v^2) = \frac{v}{c}(-c q) + v q = 0$; global smooth solutions for $(\varphi, \psi) \in C_c^\infty(\mathbb{R})^2$ are given explicitly by $u(x, t) = \varphi(x) + \frac{1}{c}\int_{x - ct}^x \psi(s)\,ds$.
+  \item For $F = c^2 r + c^2 p^2 - v^2$: setting $w := e^u$ turns $u_{tt} - c^2 u_{xx} + u_t^2 - c^2 u_x^2 = 0$ into $w_{tt} = c^2 w_{xx}$, which has local $C^\infty$ positive solutions $w(x, t) > 0$ (hence $u = \log w$) for any $(\varphi, \psi) \in C_c^\infty(\mathbb{R})^2$ on a uniform time interval $(-\delta, \delta)$ where $w > 0$, and $\mathcal{E} = \frac{1}{2}(w_t^2 + c^2 w_x^2)$, $\mathcal{P} = -w_t w_x$ satisfy~\eqref{eq:cons-laws}.
+  \item For $F = -c^2 r$: $D_t(\frac{1}{2}v^2 - \frac{1}{2}c^2 p^2) - c^2 D_x(-p v) = v(-c^2 r) - c^2 p q + c^2(r v + p q) = 0$ and $D_t(-p v) + D_x(\frac{1}{2}v^2 - \frac{1}{2}c^2 p^2) = -p(-c^2 r) - v q + v q - c^2 p r = 0$.\qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{remark}[Ancillary verification]
+All jet-space eliminations, polynomial factorizations, and conservation-law identities for Proposition~\ref{prop:sharp} are verified over $\mathbb{Q}$ in the standalone Python~3 script \code{anc/verify.py} (standard library only), archived at \href{https://doi.org/10.5281/zenodo.24943545}{\nolinkurl{doi:10.5281/zenodo.24943545}} and \url{https://github.com/tommac/stress-energy-wave-rigidity}. Every proof in this paper is completely self-contained and independent of symbolic software.
+\end{remark}
+
+\begin{thebibliography}{99}
+
+\bibitem{AHMS1968}
+J.~Acz\'el, H.~Haruki, M.~A. McKiernan, and G.~N. Sakovi\v{c},
+General and regular solutions of functional equations characterizing harmonic polynomials,
+\emph{Aequationes Math.} \textbf{1} (1968), 37--53,
+\href{https://doi.org/10.1007/BF01817570}{\nolinkurl{doi:10.1007/BF01817570}}.
+
+\bibitem{ALA1981}
+W.~F. Ames, R.~J. Lohner, and E.~Adams,
+Group properties of $u_{tt} = [f(u)u_x]_x$,
+\emph{Int. J. Non-Linear Mech.} \textbf{16} (1981), no.~5--6, 439--447,
+\href{https://doi.org/10.1016/0020-7462(81)90018-4}{\nolinkurl{doi:10.1016/0020-7462(81)90018-4}}.
+
+\bibitem{AB2002}
+S.~C. Anco and G.~Bluman,
+Direct construction method for conservation laws of partial differential equations.
+Part~I: Examples of conservation law classifications,
+\emph{Eur. J. Appl. Math.} \textbf{13} (2002), no.~5, 545--566,
+\href{https://doi.org/10.1017/S095679250100465X}{\nolinkurl{doi:10.1017/S095679250100465X}}.
+
+\bibitem{Baker1969}
+J.~A. Baker,
+An analogue of the wave equation and certain related functional equations,
+\emph{Canad. Math. Bull.} \textbf{12} (1969), no.~6, 837--846,
+\href{https://doi.org/10.4153/CMB-1969-109-6}{\nolinkurl{doi:10.4153/CMB-1969-109-6}}.
+
+\bibitem{Duffin1970}
+R.~J. Duffin,
+Equipartition of energy in wave motion,
+\emph{J. Math. Anal. Appl.} \textbf{32} (1970), no.~2, 386--391,
+\href{https://doi.org/10.1016/0022-247X(70)90304-5}{\nolinkurl{doi:10.1016/0022-247X(70)90304-5}}.
+
+\bibitem{Goldstein1969}
+J.~A. Goldstein,
+An asymptotic property of solutions of wave equations,
+\emph{Proc. Amer. Math. Soc.} \textbf{23} (1969), no.~2, 359--363,
+\href{https://doi.org/10.1090/S0002-9939-1969-0250125-1}{\nolinkurl{doi:10.1090/S0002-9939-1969-0250125-1}}.
+
+\bibitem{Lax1964}
+P.~D. Lax,
+Development of singularities of solutions of nonlinear hyperbolic partial differential equations,
+\emph{J. Math. Phys.} \textbf{5} (1964), 611--613,
+\href{https://doi.org/10.1063/1.1704154}{\nolinkurl{doi:10.1063/1.1704154}}.
+
+\bibitem{Olver1993}
+P.~J. Olver,
+\emph{Applications of Lie Groups to Differential Equations}, 2nd~ed.,
+Graduate Texts in Mathematics, vol.~107, Springer-Verlag, New York, 1993,
+\href{https://doi.org/10.1007/978-1-4612-4350-2}{\nolinkurl{doi:10.1007/978-1-4612-4350-2}}.
+
+\end{thebibliography}
+
+\end{document}

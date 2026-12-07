@@ -1,0 +1,5 @@
+$ python3 anc/verify.py
+[PASS] 1. Universal two-branch jet factorization verified over Q.
+[PASS] 2. Branch 1 on-shell reduction and polynomial identity verified over Q.
+[PASS] 3. All 6 closed-form PDE conservation-law counterexamples verified over Q.
+ALL CHECKS PASSED.
