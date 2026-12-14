@@ -1,14 +1,14 @@
 cff-version: 1.2.0
 message: "If you use this work, please cite the paper."
 title: "Stress–energy rigidity of the one-dimensional wave equation among general second-order evolution equations"
-version: "1.0.0"
+version: "2.0.0"
 repository-code: "https://github.com/tommac/stress-energy-wave-rigidity"
 license: CC-BY-4.0
 authors:
   - family-names: "Maciejewski"
     given-names: "Tom"
     orcid: "https://orcid.org/0009-0004-5702-5302"
-doi: "10.5281/zenodo.24943545"
+doi: "10.5281/zenodo.25182673"
 keywords:
   - "wave equation"
   - "conservation laws"
@@ -25,4 +25,4 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0004-5702-5302"
   year: 2026
   notes: "Preprint"
-  doi: "10.5281/zenodo.24943545"
+  doi: "10.5281/zenodo.25182673"

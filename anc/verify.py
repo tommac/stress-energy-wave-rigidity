@@ -1,181 +1,333 @@
 #!/usr/bin/env python3
-"""Standalone exact verification suite for:
+"""Standalone symbolic differential-polynomial verification suite for:
 Stress-energy rigidity of the one-dimensional wave equation among general
 second-order evolution equations.
 
-Uses only the Python 3 standard library (fractions) so that offline container replay
-runs with zero external dependencies.
+Uses only the Python 3 standard library (fractions) to perform exact symbolic
+multivariate polynomial-ring computations over Q (no sampled numerical tuples
+and no division by K'(v)), with explicit RuntimeError checks.
 """
 from fractions import Fraction
 
 
-def main():
-    # 1. Lemma 3.1: Universal two-branch jet factorization over Q
-    for Kv, Wt, Wx, Wu, Pp, Pv in (
-        (Fraction(3, 2), Fraction(-1, 3), Fraction(2, 5), Fraction(5, 4), Fraction(-7, 6), Fraction(4, 3)),
-        (Fraction(-5, 3), Fraction(2), Fraction(-3, 4), Fraction(1, 2), Fraction(5, 2), Fraction(-3, 5)),
-    ):
-        for Pt, Px, Pu, alpha in (
-            (Fraction(1, 7), Fraction(-2, 3), Fraction(3, 5), Fraction(9, 4)),
-            (Fraction(-3, 2), Fraction(4, 5), Fraction(-1, 6), Fraction(-4, 9)),
-        ):
-            p, v = Fraction(2, 3), Fraction(-5, 4)
+def require(cond, msg):
+    if not cond:
+        raise RuntimeError(f"Verification failed: {msg}")
 
-            def comb_eval(Wp, r, q, F_sym):
-                eq1 = Kv * F_sym + Wt + v * Wu + q * Wp + alpha * (Px + p * Pu + r * Pp + q * Pv)
-                eq2 = Pt + v * Pu + q * Pp + F_sym * Pv + Kv * q + Wx + p * Wu + r * Wp
-                return Kv * eq2 - Pv * eq1
 
-            # Check F-independence:
-            for Wp in (Fraction(-2, 5), Fraction(7, 3)):
-                c_f1 = comb_eval(Wp, Fraction(3, 7), Fraction(-5, 2), Fraction(11, 3))
-                c_f2 = comb_eval(Wp, Fraction(3, 7), Fraction(-5, 2), Fraction(-19, 5))
-                assert c_f1 == c_f2
+def poly_clean(p):
+    return {e: c for e, c in p.items() if c != 0}
 
-                # Check r-coefficient == Kv * Wp - alpha * Pv * Pp:
-                coeff_r = comb_eval(Wp, Fraction(1), Fraction(0), Fraction(0)) - comb_eval(
-                    Wp, Fraction(0), Fraction(0), Fraction(0)
-                )
-                assert coeff_r == Kv * Wp - alpha * Pv * Pp
 
-            # Substitute Wp = alpha * Pv * Pp / Kv and check Kv * coeff_q == (Kv + Pp)*(Kv^2 - alpha*Pv^2):
-            Wp_sub = alpha * Pv * Pp / Kv
-            coeff_q = comb_eval(Wp_sub, Fraction(0), Fraction(1), Fraction(0)) - comb_eval(
-                Wp_sub, Fraction(0), Fraction(0), Fraction(0)
-            )
-            assert Kv * coeff_q == (Kv + Pp) * (Kv * Kv - alpha * Pv * Pv)
-    print("[PASS] 1. Universal two-branch jet factorization verified over Q.")
+def poly_const(c, nvars):
+    cf = Fraction(c)
+    return {} if cf == 0 else {(0,) * nvars: cf}
 
-    # 2. Section 4: Verify Branch 1 polynomial reduction over Q
-    for A, Ax, Au, B, Bx, Bt, Bu in (
-        (
-            Fraction(3, 5),
-            Fraction(-2, 7),
-            Fraction(4, 3),
-            Fraction(-1, 2),
-            Fraction(5, 6),
-            Fraction(7, 4),
-            Fraction(-3, 8),
+
+def poly_var(idx, nvars):
+    e = [0] * nvars
+    e[idx] = 1
+    return {tuple(e): Fraction(1, 1)}
+
+
+def poly_add(a, b):
+    out = dict(a)
+    for e, c in b.items():
+        out[e] = out.get(e, Fraction(0, 1)) + c
+    return poly_clean(out)
+
+
+def poly_sub(a, b):
+    out = dict(a)
+    for e, c in b.items():
+        out[e] = out.get(e, Fraction(0, 1)) - c
+    return poly_clean(out)
+
+
+def poly_neg(a):
+    return {e: -c for e, c in a.items()}
+
+
+def poly_mul(a, b):
+    out = {}
+    for ea, ca in a.items():
+        for eb, cb in b.items():
+            ec = tuple(x + y for x, y in zip(ea, eb))
+            out[ec] = out.get(ec, Fraction(0, 1)) + ca * cb
+    return poly_clean(out)
+
+
+def poly_coeff_linear(p, idx):
+    """Extract coefficient of var(idx)^1 assuming degree <= 1 in var(idx)."""
+    out = {}
+    for e, c in p.items():
+        deg = e[idx]
+        require(deg in (0, 1), f"Unexpected degree {deg} in variable {idx}")
+        if deg == 1:
+            ne = list(e)
+            ne[idx] = 0
+            out[tuple(ne)] = out.get(tuple(ne), Fraction(0, 1)) + c
+    return poly_clean(out)
+
+
+def poly_has_var(p, idx):
+    return any(e[idx] != 0 for e in p)
+
+
+def check_universal_jet_syzygy():
+    # 16-variable polynomial ring over Q:
+    # 0:k (=K'(v)), 1:Wt, 2:Wx, 3:Wu, 4:Wp, 5:Pt, 6:Px, 7:Pu, 8:Pp, 9:Pv,
+    # 10:alpha, 11:p, 12:v, 13:r, 14:q, 15:F
+    nv = 16
+    (
+        k,
+        wt,
+        wx,
+        wu,
+        wp,
+        pt,
+        px,
+        pu,
+        pp,
+        pv,
+        alpha,
+        p,
+        v,
+        r,
+        q,
+        f_var,
+    ) = [poly_var(i, nv) for i in range(nv)]
+
+    # eq1 = k*F + Wt + v*Wu + q*Wp + alpha*(Px + p*Pu + r*Pp + q*Pv)
+    p_sum = poly_add(
+        poly_add(px, poly_mul(p, pu)),
+        poly_add(poly_mul(r, pp), poly_mul(q, pv)),
+    )
+    eq1 = poly_add(
+        poly_add(poly_mul(k, f_var), wt),
+        poly_add(poly_add(poly_mul(v, wu), poly_mul(q, wp)), poly_mul(alpha, p_sum)),
+    )
+
+    # eq2 = Pt + v*Pu + q*Pp + F*Pv + k*q + Wx + p*Wu + r*Wp
+    eq2 = poly_add(
+        poly_add(poly_add(pt, poly_mul(v, pu)), poly_add(poly_mul(q, pp), poly_mul(f_var, pv))),
+        poly_add(poly_add(poly_mul(k, q), wx), poly_add(poly_mul(p, wu), poly_mul(r, wp))),
+    )
+
+    # Eliminate F without division: comb = k * eq2 - Pv * eq1
+    comb = poly_sub(poly_mul(k, eq2), poly_mul(pv, eq1))
+    require(not poly_has_var(comb, 15), "F did not cancel identically in k*eq2 - Pv*eq1")
+
+    cr = poly_coeff_linear(comb, 13)  # coefficient of r
+    cq = poly_coeff_linear(comb, 14)  # coefficient of q
+
+    expected_cr = poly_sub(poly_mul(k, wp), poly_mul(alpha, poly_mul(pv, pp)))
+    require(poly_sub(cr, expected_cr) == {}, "Symbolic r-coefficient Cr mismatch")
+
+    expected_cq = poly_sub(
+        poly_mul(k, poly_add(k, pp)),
+        poly_mul(pv, poly_add(wp, poly_mul(alpha, pv))),
+    )
+    require(poly_sub(cq, expected_cq) == {}, "Symbolic q-coefficient Cq mismatch")
+
+    # Division-free universal polynomial syzygy in Q[k, Wp, Pp, Pv, alpha]:
+    # k * Cq + Pv * Cr == (k + Pp) * (k^2 - alpha * Pv^2)
+    syz_lhs = poly_add(poly_mul(k, cq), poly_mul(pv, cr))
+    syz_rhs = poly_mul(
+        poly_add(k, pp),
+        poly_sub(poly_mul(k, k), poly_mul(alpha, poly_mul(pv, pv))),
+    )
+    require(
+        poly_sub(syz_lhs, syz_rhs) == {},
+        "Division-free syzygy k*Cq + Pv*Cr - (k+Pp)*(k^2 - alpha*Pv^2) != 0",
+    )
+
+
+def check_branch1_unnormalized_reduction():
+    # 15-variable polynomial ring over Q including arbitrary positive scale kappa0 = K''(0):
+    # 0:kap, 1:alpha, 2:A, 3:Ax, 4:Au, 5:B, 6:Bx, 7:Bt, 8:Bu, 9:W0x, 10:W0u, 11:p, 12:v, 13:r, 14:q
+    nv = 15
+    kap, alpha, a, ax, au, b_var, bx, bt, bu, w0x, w0u, p, v, r, q = [
+        poly_var(i, nv) for i in range(nv)
+    ]
+    two = poly_const(2, nv)
+    inv_kap_bu = bu  # write kappa0 * At = Bu to stay purely polynomial without 1/kap!
+    # More cleanly, parametrize Bu := kap * At so zero division by kap is needed:
+    # Replace variable 8 by At, and define Bu = kap * At, W0u = kap * G0u!
+    at = bu
+    bu_poly = poly_mul(kap, at)
+    g0u = w0u  # W_{0,u} := kap * g0u so F = alpha*r - alpha*Ax - g0u is polynomial!
+    w0u_poly = poly_mul(kap, g0u)
+    w0t_poly = poly_neg(poly_mul(alpha, bx))
+
+    # K'(v) = kap * v; P = kap*(-p + A)*v + B; W = (1/2)*kap*alpha*p^2 - kap*alpha*A*p + W0
+    kv = poly_mul(kap, v)
+    pt = poly_add(poly_mul(poly_mul(kap, at), v), bt)
+    px = poly_add(poly_mul(poly_mul(kap, ax), v), bx)
+    pu = poly_add(poly_mul(poly_mul(kap, au), v), bu_poly)
+    pp = poly_neg(poly_mul(kap, v))
+    pv = poly_mul(kap, poly_sub(a, p))
+
+    wt = poly_add(poly_neg(poly_mul(poly_mul(kap, alpha), poly_mul(at, p))), w0t_poly)
+    wx = poly_add(poly_neg(poly_mul(poly_mul(kap, alpha), poly_mul(ax, p))), w0x)
+    wu = poly_add(poly_neg(poly_mul(poly_mul(kap, alpha), poly_mul(au, p))), w0u_poly)
+    wp = poly_mul(poly_mul(kap, alpha), poly_sub(p, a))
+
+    # F = alpha * r - alpha * Ax - W_{0,u}/kap = alpha * r - alpha * Ax - g0u
+    f1 = poly_sub(poly_sub(poly_mul(alpha, r), poly_mul(alpha, ax)), g0u)
+
+    p_sum = poly_add(
+        poly_add(px, poly_mul(p, pu)),
+        poly_add(poly_mul(r, pp), poly_mul(q, pv)),
+    )
+    eq1_b1 = poly_add(
+        poly_add(poly_mul(kv, f1), wt),
+        poly_add(poly_add(poly_mul(v, wu), poly_mul(q, wp)), poly_mul(alpha, p_sum)),
+    )
+    require(eq1_b1 == {}, "Branch 1 symbolic energy conservation residual failed to vanish")
+
+    eq2_b1 = poly_add(
+        poly_add(poly_add(pt, poly_mul(v, pu)), poly_add(poly_mul(q, pp), poly_mul(f1, pv))),
+        poly_add(poly_add(poly_mul(kv, q), wx), poly_add(poly_mul(p, wu), poly_mul(r, wp))),
+    )
+    expected_eq2 = poly_add(
+        poly_add(
+            poly_mul(kap, poly_mul(au, poly_mul(v, v))),
+            poly_mul(two, poly_mul(bu_poly, v)),
         ),
-    ):
-        for W0, W0x, W0u, alpha in (
-            (Fraction(2, 9), Fraction(-5, 3), Fraction(3, 4), Fraction(16, 9)),
-            (Fraction(-1, 4), Fraction(3, 7), Fraction(-2, 5), Fraction(-9, 4)),
-        ):
-            At = Bu
-            W0t = -alpha * Bx
-            for p in (Fraction(-3, 2), Fraction(0), Fraction(5, 3)):
-                for v in (Fraction(-2), Fraction(0), Fraction(7, 4)):
-                    for r, q in ((Fraction(5, 2), Fraction(-4, 3)), (Fraction(-1, 5), Fraction(3, 2))):
-                        # P1 = (-p + A)*v + B; W1 = 1/2*alpha*p^2 - alpha*A*p + W0
-                        P1_t = At * v + Bt
-                        P1_x = Ax * v + Bx
-                        P1_u = Au * v + Bu
-                        P1_p = -v
-                        P1_v = -p + A
+        poly_add(
+            poly_add(
+                poly_neg(poly_mul(poly_mul(kap, alpha), poly_mul(au, poly_mul(p, p)))),
+                poly_mul(two, poly_mul(w0u_poly, p)),
+            ),
+            poly_sub(
+                poly_add(bt, w0x),
+                poly_add(
+                    poly_mul(poly_mul(kap, alpha), poly_mul(a, ax)),
+                    poly_mul(a, w0u_poly),
+                ),
+            ),
+        ),
+    )
+    require(poly_sub(eq2_b1, expected_eq2) == {}, "Branch 1 symbolic momentum polynomial mismatch")
 
-                        W1_t = -alpha * At * p + W0t
-                        W1_x = -alpha * Ax * p + W0x
-                        W1_u = -alpha * Au * p + W0u
-                        W1_p = alpha * p - alpha * A
 
-                        F1 = alpha * r - alpha * Ax - W0u
+def check_sharpness_pdes_symbolically():
+    # 10-variable polynomial ring over Q:
+    # 0:c, 1:b, 2:p, 3:v, 4:r, 5:q, 6:u, 7:U_val, 8:Up_val, 9:E2u
+    nv = 10
+    c, b_var, p, v, r, q, u, u_pot, up_pot, e2u = [poly_var(i, nv) for i in range(nv)]
+    half = poly_const(Fraction(1, 2), nv)
+    two = poly_const(2, nv)
+    three = poly_const(3, nv)
+    c2 = poly_mul(c, c)
 
-                        eq1_b1 = (
-                            v * F1
-                            + W1_t
-                            + v * W1_u
-                            + q * W1_p
-                            + alpha * (P1_x + p * P1_u + r * P1_p + q * P1_v)
-                        )
-                        assert eq1_b1 == Fraction(0)
+    # (1) Dropping (H3) S = E only: Klein-Gordon u_tt = c^2 u_xx - U'(u)
+    f_kg = poly_sub(poly_mul(c2, r), up_pot)
+    dt_e_kg = poly_add(poly_add(poly_mul(up_pot, v), poly_mul(c2, poly_mul(p, q))), poly_mul(v, f_kg))
+    dx_j_kg = poly_neg(poly_mul(c2, poly_add(poly_mul(r, v), poly_mul(p, q))))
+    dt_p_kg = poly_sub(poly_neg(poly_mul(q, v)), poly_mul(p, f_kg))
+    dx_s_kg = poly_add(poly_sub(poly_mul(c2, poly_mul(p, r)), poly_mul(up_pot, p)), poly_mul(v, q))
+    require(poly_add(dt_e_kg, dx_j_kg) == {}, "Klein-Gordon symbolic energy law failed")
+    require(poly_add(dt_p_kg, dx_s_kg) == {}, "Klein-Gordon symbolic momentum law failed")
 
-                        eq2_b1 = (
-                            P1_t
-                            + v * P1_u
-                            + q * P1_p
-                            + F1 * P1_v
-                            + v * q
-                            + W1_x
-                            + p * W1_u
-                            + r * W1_p
-                        )
-                        expected_poly = (
-                            Au * v * v
-                            + 2 * Bu * v
-                            - alpha * Au * p * p
-                            + 2 * W0u * p
-                            + Bt
-                            + W0x
-                            - alpha * A * Ax
-                            - A * W0u
-                        )
-                        assert eq2_b1 == expected_poly
-    print("[PASS] 2. Branch 1 on-shell reduction and polynomial identity verified over Q.")
+    # (2) Dropping (H2) J = alpha*P only: skewed wave u_tt = c^2 u_xx + 2 b u_xt
+    f_sk = poly_add(poly_mul(c2, r), poly_mul(two, poly_mul(b_var, q)))
+    dt_e_sk = poly_add(poly_mul(c2, poly_mul(p, q)), poly_mul(v, f_sk))
+    dx_j_sk = poly_sub(
+        poly_neg(poly_mul(c2, poly_mul(v, r))),
+        poly_mul(poly_add(poly_mul(c2, p), poly_mul(two, poly_mul(b_var, v))), q),
+    )
+    dt_p_sk = poly_sub(
+        poly_mul(poly_sub(poly_mul(two, poly_mul(b_var, p)), v), q),
+        poly_mul(p, f_sk),
+    )
+    dx_s_sk = poly_add(poly_mul(c2, poly_mul(p, r)), poly_mul(v, q))
+    require(poly_add(dt_e_sk, dx_j_sk) == {}, "Skewed wave symbolic energy law failed")
+    require(poly_add(dt_p_sk, dx_s_sk) == {}, "Skewed wave symbolic momentum law failed")
 
-    # 3. Proposition 2.3: Verify all 6 closed-form sharpness counterexamples over Q
-    #    D_t Psi = Psi_u * v + Psi_p * q + Psi_v * F, D_x Psi = Psi_u * p + Psi_p * r + Psi_v * q
-    for c in (Fraction(1), Fraction(5, 3)):
-        for b in (Fraction(-3, 4), Fraction(2, 5)):
-            for p, v, r, q in (
-                (Fraction(2, 3), Fraction(-5, 4), Fraction(7, 5), Fraction(-3, 7)),
-                (Fraction(-3, 2), Fraction(4, 3), Fraction(-1, 6), Fraction(5, 8)),
-            ):
-                U_val, Up_val, E2u = Fraction(7, 9), Fraction(-4, 5), Fraction(11, 6)
+    # (3) Dropping W != 0 only: chiral u_tt = -c u_xt (multiply momentum check by c to avoid 1/c)
+    f_ch = poly_neg(poly_mul(c, q))
+    require(
+        poly_add(poly_mul(v, f_ch), poly_mul(c, poly_mul(v, q))) == {},
+        "Chiral PDE symbolic conservation failed",
+    )
 
-                # (1) Nonlinear Klein-Gordon: E = 1/2 v^2 + 1/2 c^2 p^2 + U(u), J = -c^2 p v, P = -p v,
-                #     S = 1/2 v^2 + 1/2 c^2 p^2 - U(u), F = c^2 r - U'(u)
-                F_kg = c * c * r - Up_val
-                dt_E = Up_val * v + c * c * p * q + v * F_kg
-                dx_J = -(c * c) * (r * v + p * q)
-                dt_P = -q * v - p * F_kg
-                dx_S = -Up_val * p + c * c * p * r + v * q
-                assert dt_E + dx_J == 0 and dt_P + dx_S == 0
+    # (4) Dropping E = K + W separability only: u_tt = c^2 u_xx + c^2 u_x^2 - u_t^2
+    f_pt = poly_sub(poly_add(poly_mul(c2, r), poly_mul(c2, poly_mul(p, p))), poly_mul(v, v))
+    e_u = poly_mul(e2u, poly_add(poly_mul(v, v), poly_mul(c2, poly_mul(p, p))))
+    e_p = poly_mul(e2u, poly_mul(c2, p))
+    e_v = poly_mul(e2u, v)
+    p_u = poly_neg(poly_mul(two, poly_mul(e2u, poly_mul(p, v))))
+    p_p = poly_neg(poly_mul(e2u, v))
+    p_v = poly_neg(poly_mul(e2u, p))
+    dt_e_pt = poly_add(poly_add(poly_mul(e_u, v), poly_mul(e_p, q)), poly_mul(e_v, f_pt))
+    dx_j_pt = poly_mul(
+        c2, poly_add(poly_add(poly_mul(p_u, p), poly_mul(p_p, r)), poly_mul(p_v, q))
+    )
+    dt_p_pt = poly_add(poly_add(poly_mul(p_u, v), poly_mul(p_p, q)), poly_mul(p_v, f_pt))
+    dx_s_pt = poly_add(poly_add(poly_mul(e_u, p), poly_mul(e_p, r)), poly_mul(e_v, q))
+    require(poly_add(dt_e_pt, dx_j_pt) == {}, "Point-transformed symbolic energy law failed")
+    require(poly_add(dt_p_pt, dx_s_pt) == {}, "Point-transformed symbolic momentum law failed")
 
-                # (2a) Skewed hyperbolic u_tt = c^2 u_xx + 2 b u_xt (keeps S == E!)
-                F_sk = c * c * r + 2 * b * q
-                dt_E_sk = c * c * p * q + v * F_sk
-                dx_J_sk = (-(c * c) * v) * r + (-(c * c) * p - 2 * b * v) * q
-                dt_P_sk = (-v + 2 * b * p) * q + (-p) * F_sk
-                dx_S_sk = c * c * p * r + v * q
-                assert dt_E_sk + dx_J_sk == 0 and dt_P_sk + dx_S_sk == 0
+    # (5) Dropping W >= 0 only: elliptic Laplace u_tt = -c^2 u_xx
+    f_el = poly_neg(poly_mul(c2, r))
+    dt_e_el = poly_add(poly_neg(poly_mul(c2, poly_mul(p, q))), poly_mul(v, f_el))
+    dx_j_el = poly_mul(c2, poly_add(poly_mul(v, r), poly_mul(p, q)))
+    dt_p_el = poly_sub(poly_neg(poly_mul(v, q)), poly_mul(p, f_el))
+    dx_s_el = poly_add(poly_neg(poly_mul(c2, poly_mul(p, r))), poly_mul(v, q))
+    require(poly_add(dt_e_el, dx_j_el) == {}, "Elliptic Laplace symbolic energy law failed")
+    require(poly_add(dt_p_el, dx_s_el) == {}, "Elliptic Laplace symbolic momentum law failed")
 
-                # (2b) Quasilinear string u_tt = 3 u_x^2 u_xx
-                F_ql = 3 * p * p * r
-                dt_E_ql = p * p * p * q + v * F_ql
-                dx_J_ql = (-3 * v * p * p) * r + (-(p * p * p)) * q
-                dt_P_ql = -v * q - p * F_ql
-                dx_S_ql = (3 * p * p * p) * r + v * q
-                assert dt_E_ql + dx_J_ql == 0 and dt_P_ql + dx_S_ql == 0
+    # (6) Separating the two halves of (H4):
+    # (6a) Energy law holds with (H1)-(H3) (setting S := E = 1/2 v^2 + 1/2 c^2 p^2 + 1/2 u^2, P := -pv, J := c^2 P)
+    # on u_tt = c^2 u_xx - u, while momentum law fails with residual 2*u*p != 0:
+    f_h4a = poly_sub(poly_mul(c2, r), u)
+    dt_e_h4a = poly_add(poly_add(poly_mul(u, v), poly_mul(c2, poly_mul(p, q))), poly_mul(v, f_h4a))
+    require(poly_add(dt_e_h4a, dx_j_kg) == {}, "(H4a)-only witness failed energy conservation")
+    dt_p_h4a = poly_sub(poly_neg(poly_mul(q, v)), poly_mul(p, f_h4a))
+    dx_s_h4a = poly_add(poly_add(poly_mul(u, p), poly_mul(c2, poly_mul(p, r))), poly_mul(v, q))
+    require(
+        poly_sub(poly_add(dt_p_h4a, dx_s_h4a), poly_mul(two, poly_mul(u, p))) == {},
+        "(H4a)-only witness momentum residual must equal 2*u*p",
+    )
 
-                # (3) Chiral transport-wave u_tt = -c u_xt
-                F_ch = -c * q
-                assert v * F_ch + c * v * q == 0
-                assert (v / c) * F_ch + v * q == 0
+    # (6b) Momentum law holds with (H1)-(H3) (setting E = S = 1/2 v^2 + 1/2 c^2 p^2, P = -pv + b p^2, J := c^2 P)
+    # on u_tt = c^2 u_xx + 2 b u_xt, while energy law fails with residual 2*b*(v*q + c^2*p*r) != 0:
+    dx_j_h4b = poly_mul(
+        c2,
+        poly_add(
+            poly_neg(poly_add(poly_mul(r, v), poly_mul(p, q))),
+            poly_mul(two, poly_mul(b_var, poly_mul(p, r))),
+        ),
+    )
+    require(poly_add(dt_p_sk, dx_s_sk) == {}, "(H4b)-only witness failed momentum conservation")
+    expected_res_h4b = poly_mul(
+        two, poly_mul(b_var, poly_add(poly_mul(v, q), poly_mul(c2, poly_mul(p, r))))
+    )
+    require(
+        poly_sub(poly_add(dt_e_sk, dx_j_h4b), expected_res_h4b) == {},
+        "(H4b)-only witness energy residual mismatch",
+    )
 
-                # (4) Point-transformed nonlinear wave u_tt = c^2 u_xx + c^2 u_x^2 - u_t^2
-                #     E = S = 1/2 * E2u * (v^2 + c^2 p^2), P = -E2u * p * v, J = c^2 * P, d(E2u)/du = 2*E2u
-                F_pt = c * c * r + c * c * p * p - v * v
-                E_u = E2u * (v * v + c * c * p * p)
-                E_p = E2u * c * c * p
-                E_v = E2u * v
-                P_u = -2 * E2u * p * v
-                P_p = -E2u * v
-                P_v = -E2u * p
-                dt_E_pt = E_u * v + E_p * q + E_v * F_pt
-                dx_J_pt = c * c * (P_u * p + P_p * r + P_v * q)
-                dt_P_pt = P_u * v + P_p * q + P_v * F_pt
-                dx_S_pt = E_u * p + E_p * r + E_v * q
-                assert dt_E_pt + dx_J_pt == 0 and dt_P_pt + dx_S_pt == 0
+    # Hyperelastic reference (drops BOTH (H2) and (H3)): quasilinear string u_tt = 3 u_x^2 u_xx
+    f_ql = poly_mul(three, poly_mul(poly_mul(p, p), r))
+    p3 = poly_mul(p, poly_mul(p, p))
+    dt_e_ql = poly_add(poly_mul(p3, q), poly_mul(v, f_ql))
+    dx_j_ql = poly_sub(poly_neg(poly_mul(v, f_ql)), poly_mul(p3, q))
+    dt_p_ql = poly_sub(poly_neg(poly_mul(v, q)), poly_mul(p, f_ql))
+    dx_s_ql = poly_add(poly_mul(p, f_ql), poly_mul(v, q))
+    require(poly_add(dt_e_ql, dx_j_ql) == {}, "Quasilinear reference energy law failed")
+    require(poly_add(dt_p_ql, dx_s_ql) == {}, "Quasilinear reference momentum law failed")
 
-                # (5) Elliptic Laplace u_tt = -c^2 u_xx
-                F_el = -(c * c) * r
-                dt_E_el = -(c * c) * p * q + v * F_el
-                dx_J_el = c * c * (v * r + p * q)
-                dt_P_el = -v * q - p * F_el
-                dx_S_el = -(c * c) * p * r + v * q
-                assert dt_E_el + dx_J_el == 0 and dt_P_el + dx_S_el == 0
-    print("[PASS] 3. All 6 closed-form PDE conservation-law counterexamples verified over Q.")
+
+def main():
+    check_universal_jet_syzygy()
+    print("[PASS] 1. Symbolic 16-variable jet elimination and division-free syzygy k*Cq + Pv*Cr == (k+Pp)*(k^2 - alpha*Pv^2) verified over Q.")
+    check_branch1_unnormalized_reduction()
+    print("[PASS] 2. Symbolic unnormalized Branch 1 polynomial reduction (arbitrary kappa_0 = K''(0) > 0) verified over Q.")
+    check_sharpness_pdes_symbolically()
+    print("[PASS] 3. Symbolic differential-jet verification of all 7 targeted hypothesis-drop PDEs + hyperelastic reference over Q.")
     print("ALL CHECKS PASSED.")
 
 
